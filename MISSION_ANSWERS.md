@@ -240,9 +240,14 @@ Sau khi test xong đã dọn stack bằng `docker compose -p k5-day14-docker dow
 
 ### Exercise 3.1 / 3.2: Deploy Agent Part 6 lên Render
 
-- **Platform chính:** Render (Docker Web Service + Render Key Value / Redis, gói Free)
-- **Public URL:** *(Đang deploy — sẽ điền sau khi Render Live và test 4 lệnh CP6)*
-- **Screenshots:** `screenshots/dashboard.png`, `screenshots/running.png`, `screenshots/test.png` (chi tiết trong `DEPLOYMENT.md`).
+- **Platform chính:** Render (Docker Web Service từ `06-lab-complete/Dockerfile` + Render Key Value / Redis, gói Free)
+- **Public URL:** https://day14-agent-nmquan.onrender.com
+- **Kết quả tự kiểm CP6 (live trên Render):**
+  - `GET /health` → `200` (`{"status":"ok","environment":"production","uptime_seconds":238.2}`)
+  - `GET /ready` → `200` (`{"ready":true,"redis":"ok"}`)
+  - `POST /ask` (không có `X-API-Key`) → `401` (`{"detail":"Invalid or missing API key. Provide header: X-API-Key"}`)
+  - `POST /ask` (có `X-API-Key`) → `200` (minh chứng trong `screenshots/test.png`)
+- **Screenshots:** `screenshots/dashboard.png`, `screenshots/running.png`, `screenshots/test.png` (chi tiết lệnh test và biến môi trường trong `DEPLOYMENT.md`).
 
 ### So sánh `railway.toml` vs `render.yaml` (Exercise 3.2)
 
@@ -545,3 +550,6 @@ Một số chỉ số đo thực tế từ script chấm:
 | Part 4 (CP3) | Đọc đối chiếu `04-api-gateway/develop` và `production`, chạy test API key, JWT, rate limit và tóm tắt thiết kế Cost Guard Redis | Giải thích JWT flow, Sliding Window rate limit, Redis Cost Guard và lý do cần cả hai lớp bảo vệ | Tự chạy cả 2 server trên WSL2, xác minh mã HTTP thực tế `401`, `403`, `200`, `429` (sau 10 req/phút) và `/me/usage` (đã che JWT token) |
 | Part 5 (CP4) | Phân tích liveness/readiness, graceful shutdown, thiết kế stateless và chạy demo `scale=3` với `test_stateless.py` | Giải thích `/health` vs `/ready`, cơ chế `SIGTERM`, lý do cần Redis cho multi-instance | Tự chạy test gửi 2 request song song + `kill -SIGTERM` (cả 2 trả `200 OK`), chạy `docker compose -p k5-day14-scaling up --scale agent=3` và `test_stateless.py` xác nhận 3 instance dùng chung 10 messages trong Redis |
 | Part 6 (CP5) | Hoàn thiện toàn bộ 12 tiêu chí TODO trong `06-lab-complete/` (`config.py`, `redis_client.py`, `auth.py`, `rate_limiter.py`, `cost_guard.py`, `main.py`, `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.env.example`, `railway.toml`, `render.yaml`) | Code hoàn chỉnh chuẩn 12-Factor, Redis sliding window, Cost guard, JSON logging, multi-stage Dockerfile non-root, deploy config | Chạy `python check_production_ready.py` chế độ đầy đủ (có Docker) trong WSL2 đạt **`PASS 12/12` (43/43 checks passed, image 238 MB, `docker stop` 0.7s)**; không sửa `check_production_ready.py` |
+| Part 3 (CP6) | Hướng dẫn cấu hình deploy `06-lab-complete/` lên Render Free (Docker Web Service + Key Value Redis), so sánh `railway.toml` vs `render.yaml` và phân tích pipeline Cloud Run | Cấu hình Render, bảng so sánh IaC, mô tả 4 bước `cloudbuild.yaml`/`service.yaml`, tạo `DEPLOYMENT.md` | Tự tạo Redis + Web Service trên Render (`https://day14-agent-nmquan.onrender.com`), tự kiểm `/health` (`200`), `/ready` (`200`, `redis: ok`), `/ask` không key (`401`) và có key (`200`) |
+| Part 7 Bước 1 (CP7) | Thêm metric `agent_question_length_chars`, sửa `KNOWLEDGE_BASE` trong `mock_llm.py`, viết `.github/workflows/eval.yml` và tổng hợp báo cáo | Hướng dẫn sửa 2 câu fail (`security-02`, `scaling-03`), CI quality gate, giải thích percentile/tail latency | Tự chạy đủ 7 load test + 3 eval trên WSL2 (`eval_v2_fixed.json` đạt `23/23 = 100%`, 0 regression, `PASS`), đối chiếu 100% số liệu giữa JSON và `BENCHMARK_REPORT.md` |
+| Part 7 Bước 2 (CP8) | Sửa lỗi thiếu `PYTHONUSERBASE` trong `production/Dockerfile`, chạy stack Observability, Locust `scale=1` vs `scale=3`, thí nghiệm phá hệ thống và hoàn thiện `BENCHMARK_REPORT.md` | Giải thích PromQL, nguyên nhân lỗi 504 không hiện trên metric agent, phân tích scale 1 vs 3 và thiết kế alert | Tự chạy `promtool test rules` (`SUCCESS`), Locust `scale=1` & `scale=3`, đo thời gian 4/4 alert `FIRING` (`40s`/`84s`/`144s`/`~184s`), tự chụp đủ 7 ảnh vào `screenshots/` và đối chiếu khớp 100% CSV/JSON |
